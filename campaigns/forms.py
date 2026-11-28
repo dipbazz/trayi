@@ -5,6 +5,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy
 
 from campaigns.models import RECEIPT_MAX_PIXELS, RECEIPT_WIDTH, Frequency, PaymentStatus, Pledge
@@ -369,7 +370,11 @@ class MarkPaidForm(forms.Form):
             max=timezone.localdate().isoformat(),
         )
         if payment is not None and payment.supporters_reference:
-            self.fields["reference"].help_text = f"They said: {payment.supporters_reference}"
+            # Typed on a public page, so escaped here: Django's own form templates print help
+            # text with |safe.
+            self.fields["reference"].help_text = format_html(
+                "They said: {}", payment.supporters_reference
+            )
 
     def clean_received_on(self):
         """Between the day the pledge was sent and today: a year typed from a Nepali statement
