@@ -301,6 +301,7 @@ class PledgeInspectView(InspectView):
         )
         payments = list(pledge.payments.all())
         paid = pledge.paid_payment()
+        posted = self.kwargs.get("mark_paid_form")
         word = pledge.payment_display()
         shown = pledge.page and sharing.gift_view(pledge) != sharing.HIDDEN
         can_confirm = self.request.user.has_perm(CONFIRM_PERMISSION)
@@ -315,8 +316,9 @@ class PledgeInspectView(InspectView):
             can_stop_showing=self.request.user.has_perm(STOP_SHOWING_PERMISSION),
             pledge=pledge,
             payments=payments,
-            # The paid one is open, or else the latest; every other one is folded.
-            open_payment=paid or (payments[0] if payments else None),
+            # The one whose form came back with a mistake is open, so its boxes can be put right;
+            # else the paid one, or else the latest. Every other one is folded.
+            open_payment=(posted and posted.payment) or paid or (payments[0] if payments else None),
             payment_word=word,
             # Filled in for paid, so it stands out from the states that need something done.
             payment_word_class="w-status--primary" if word.startswith("Paid") else "",
