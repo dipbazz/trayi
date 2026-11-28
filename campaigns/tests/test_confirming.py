@@ -178,6 +178,14 @@ class TestTheConfirmBlock:
         assert not found.select_one(f"img[src='{receipt_url(claimed)}']")
         assert "Their screenshot can't be opened: the file is missing." in text(found)
 
+    def test_a_missing_file_isn_t_said_to_be_above(self, client, team, claimed):
+        claimed.receipt.storage.delete(claimed.receipt.name)
+
+        history = text(open_page(client, claimed.pledge).find(id="payments-section"))
+
+        assert "Shown above" not in history
+        assert "Can't be opened: the file is missing." in history
+
     def test_the_reference_starts_empty_under_what_they_said(self, client, team, claimed):
         found = block(open_page(client, claimed.pledge))
 
