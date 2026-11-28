@@ -401,6 +401,18 @@ class TestAMistakeInTheForm:
             date.find_parent(attrs={"data-field-wrapper": True})
         )
 
+    def test_opens_the_payment_it_was_for(self, client, team, claimed):
+        """An older payment's form, under a newer payment that's open, isn't left folded."""
+        claimed.mark_not_found(by=None)
+        claimed.pledge.payments.create(
+            method="esewa", amount=2500, currency="NPR", status=PaymentStatus.WAITING, live=True
+        )
+
+        page = BeautifulSoup(self.post_a_mistake(client, claimed).content, "html.parser")
+
+        form = page.select_one(f"form[action='{mark_paid_url(claimed)}']")
+        assert form.find_parent("details").has_attr("open")
+
     def test_keeps_the_way_back(self, client, team, claimed):
         found = block(BeautifulSoup(self.post_a_mistake(client, claimed).content, "html.parser"))
 
