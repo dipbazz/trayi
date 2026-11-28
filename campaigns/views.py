@@ -198,7 +198,9 @@ def done_already(user, payment, paying=False):
     when it still can (#383). Someone marked it already (information: it's done), or another
     payment paid its pledge (a warning: the supporter may have paid twice). With `paying`, only
     what stops it being marked paid: one marked not found still can be. Reads its steps, and its
-    pledge's payments, as fetched."""
+    pledge's payments, as fetched. None for a payment a provider answers for: no one marks it."""
+    if not payment.team_confirms:
+        return None
     pledge = payment.pledge
 
     def marked(kind, word):

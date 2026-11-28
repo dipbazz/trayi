@@ -537,6 +537,16 @@ class TestWhatItSays:
         claimed.refresh_from_db()
         assert claimed.status == PaymentStatus.TO_CONFIRM
 
+    def test_a_payment_a_provider_answers_for_says_no_one_marked_it(self, client, team, pledge):
+        """eSewa paid it, not the team: an old or made-up link to Mark as paid says only no."""
+        online = pledge.payments.create(
+            method="esewa", amount=2500, currency="NPR", status=PaymentStatus.PAID, live=True
+        )
+
+        response = client.post(mark_paid_url(online), paid_form())
+
+        assert said(response) == [(messages.ERROR, "This payment can't be marked paid.")]
+
     def test_opened_from_the_dashboard_once_it_s_done_says_so_with_a_link_back(
         self, client, team, claimed, ram
     ):
