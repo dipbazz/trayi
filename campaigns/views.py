@@ -193,11 +193,12 @@ def someone(user, by):
     return by.get_full_name() or by.get_username()
 
 
-def done_already(user, payment):
+def done_already(user, payment, paying=False):
     """Why `payment` can't be marked paid or not found now, as (message level, sentence), or None
     when it still can (#383). Someone marked it already (information: it's done), or another
-    payment paid its pledge (a warning: the supporter may have paid twice). Reads its steps, and
-    its pledge's payments, as fetched."""
+    payment paid its pledge (a warning: the supporter may have paid twice). With `paying`, only
+    what stops it being marked paid: one marked not found still can be. Reads its steps, and its
+    pledge's payments, as fetched."""
     pledge = payment.pledge
 
     def marked(kind, word):
@@ -216,7 +217,7 @@ def done_already(user, payment):
             f"{pledge.name}'s pledge is already paid, by {paid_how(other)} on "
             f"{when(other.updated_at)}, so this payment can't be marked paid too."
         )
-    if payment.status == PaymentStatus.FAILED:
+    if payment.status == PaymentStatus.FAILED and not paying:
         return messages.INFO, marked(StepKind.NOT_FOUND, "not found")
     return None
 
@@ -516,15 +517,18 @@ class PledgeViewSet(ModelViewSet):
         return redirect(way_back(request) or reverse("pledges:inspect", args=[pk]))
 
     @staticmethod
-    def say_why_not(request, payment, otherwise):
-        """After a refusal, what happened instead, read afresh (done_already()); `otherwise` if
-        nothing explains it."""
-        payment = (
+    def afresh(payment):
+        """`payment` read again, with what done_already() reads."""
+        return (
             Payment.objects.select_related("pledge")
             .prefetch_related("steps__by", "pledge__payments")
             .get(pk=payment.pk)
         )
-        if why := done_already(request.user, payment):
+
+    def say_why_not(self, request, payment, otherwise):
+        """After a refusal, what happened instead, read afresh (done_already()); `otherwise` if
+        nothing explains it."""
+        if why := done_already(request.user, self.afresh(payment)):
             messages.add_message(request, *why)
         else:
             messages.error(request, otherwise)
@@ -538,6 +542,10 @@ class PledgeViewSet(ModelViewSet):
         pledge = payment.pledge
         form = MarkPaidForm(request.POST, pledge=pledge, payment=payment)
         if not form.is_valid():
+            # Paid by now, so its form is gone from the page: what happened, not the mistake.
+            if why := done_already(request.user, self.afresh(payment), paying=True):
+                messages.add_message(request, *why)
+                return self.go_back(request, pk)
             messages.error(request, "Not marked paid: put right what's marked below.")
             return self.inspect_view(request, pk=pk, mark_paid_form=form)
         if payment.mark_paid(
