@@ -424,6 +424,18 @@ class TestAMistakeInTheForm:
         claimed.refresh_from_db()
         assert claimed.status == PaymentStatus.TO_CONFIRM
 
+    def test_once_someone_else_marked_it_says_so_instead(self, client, team, claimed, ram):
+        """Its form is gone from the page by then, so there's nothing below to put right."""
+        claimed.mark_paid(ram, timezone.localdate(), 2500, "RBB-77")
+        at = claimed.steps.get(kind=StepKind.MARKED_PAID).at
+
+        response = client.post(mark_paid_url(claimed), paid_form(received_on="2083-08-12"))
+
+        assert said(response) == [
+            (messages.INFO, f"Ram Thapa already marked Sita Sharma's Rs 2,500 paid on {when(at)}")
+        ]
+        assert response.url == inspect_url(claimed.pledge)
+
     def test_the_pledge_s_page_takes_no_post_of_its_own(self, client, team, claimed):
         """Only Mark as paid shows it again after a mistake; posting to it marks nothing."""
         response = client.post(inspect_url(claimed.pledge), paid_form())
