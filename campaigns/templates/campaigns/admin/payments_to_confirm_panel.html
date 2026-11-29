@@ -1,0 +1,45 @@
+{% load i18n wagtailadmin_tags %}
+{% if result.count %}
+    {% blocktrans asvar heading with count=result.count %}Payments to confirm ({{ count }}){% endblocktrans %}
+{% else %}
+    {% trans "Payments to confirm" as heading %}
+{% endif %}
+{% panel id="payments-to-confirm" heading=heading classname="w-panel--dashboard" %}
+    {% comment %}Wagtail's dashboard listing, as in Still to write, draws the line between rows and
+    pads the cell's sides like w-px-6 on the paragraphs. The link's w-py-3 is the only space above
+    and below the text: no-padding drops the cell's on a wide screen, and padding-block the row's,
+    where Wagtail pads the row instead on a narrow one (none of its classes outranks that). So each
+    row is one link filling it, at least 44px tall, whose own text names the amount and the
+    supporter (#383).{% endcomment %}
+    {% if result.rows %}
+        <table class="listing listing--dashboard">
+            <thead class="w-sr-only">
+                <tr>
+                    <th>{% trans "Payment" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in result.rows %}
+                    <tr style="padding-block: 0">
+                        <td class="title no-padding">
+                            <a class="w-block w-py-3" href="{{ row.url }}">
+                                {% if row.payment %}
+                                    {{ row.amount }} · {{ row.paid_by }} · {{ row.pledge.name }} · {{ row.ago }}
+                                {% else %}
+                                    {{ row.amount }} · {{ row.pledge.name }} · {% trans "Nothing left to confirm" %}
+                                {% endif %}
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if result.count > result.rows|length %}
+            <p class="w-px-6">
+                <a class="w-block w-py-3" href="{{ result.see_all_url }}">{% blocktrans with count=result.count %}See all {{ count }}{% endblocktrans %}</a>
+            </p>
+        {% endif %}
+    {% else %}
+        <p class="w-px-6">{% trans "Nothing to confirm. When a supporter says they've paid by QR, their payment shows here." %}</p>
+    {% endif %}
+{% endpanel %}

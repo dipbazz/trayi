@@ -49,7 +49,7 @@ Some tests guard the whole project rather than one feature:
 | `charity/tests/test_deploy.py` | `.env` stays out of git and the image, and reaches the app; images pinned; tests run on the image's Python; logs capped |
 | `charity/tests/test_production_settings.py` | Production refuses to start half-configured; every app's warnings are logged |
 | `home/tests/test_seed_demo.py` | Every demo page renders |
-| `charity/tests/test_demo_layout_browser.py` | Each kind of demo page at six widths: no sideways scrolling, no tap target under 44px; readable text in every light or dark name bar and footer; the focus ring can be seen on everything Tab reaches; each font style fits; a pledge's page in the admin fits ([QA](#qa)) |
+| `charity/tests/test_demo_layout_browser.py` | Each kind of demo page at six widths: no sideways scrolling, no tap target under 44px; readable text in every light or dark name bar and footer; the focus ring can be seen on everything Tab reaches; each font style fits; a pledge's page in the admin fits, and so does the dashboard with payments to confirm, no word of a row split at 320px ([QA](#qa)) |
 | `charity/tests/test_lighthouse_budgets.py` | Each page's total weight budget is its image budget plus the fixed allowance ([Performance](performance.md)) |
 | `charity/tests/test_changelog.py`, `test_changelog_fragments.py` | The changelog is well-formed, its newest version matches `pyproject.toml`, and `changelog.d/` files are named `<slug>.<group>.md` |
 | `charity/tests/test_docs.py` | The docs sidebar menu isn't hidden |
@@ -170,7 +170,8 @@ languages with each light or dark name bar and footer
 text in them has a contrast under 4.5:1, and loads the home page, an
 appeal and the Donate page in both languages with each
 [font style](../site/look-and-feel.md#a-font-style). In the admin it loads a pledge's page as a
-moderator: no sideways scrolling, and the page's own links, buttons and fields at least WCAG 2.2
+moderator: no sideways scrolling, no field, button or picture cut off at the side (Wagtail
+hides what's too wide instead of scrolling), and the page's own links, buttons and fields at least WCAG 2.2
 AA's 24px. Wagtail's own controls keep their size, so the page matches the rest of the admin.
 It also tabs through every page at 320 and 1440px with a dark and a light name bar and footer,
 and through each pay page at both widths with the default name bar and footer, and fails when a
