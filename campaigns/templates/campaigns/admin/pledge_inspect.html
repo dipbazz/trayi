@@ -29,6 +29,7 @@
         .pledge-record .payment-steps li { margin-bottom: 0.5rem; overflow-wrap: anywhere; }
         .pledge-record .payment-steps small { display: block; }
         .pledge-record form { margin-block: 1rem; }
+        .pledge-record .receipt-image { display: block; width: min(100%, 20rem); height: auto; }
         .pledge-lead p { margin: 0 0 0.25rem; }
         .pledge-lead .pledge-amount { font-size: 1.25rem; font-weight: 700; }
         .pledge-lead .pledge-sent { color: var(--w-color-text-meta); font-size: 0.875rem; }
@@ -63,7 +64,7 @@
                             <dt>Screenshot of the receipt</dt>
                             <dd>
                                 {% url 'pledges:receipt' pledge.pk payment.pk as receipt_url %}
-                                <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" style="display: block; width: min(100%, 20rem); height: auto"></a>
+                                <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
                                 <p>Deleted once you mark the payment paid or not found.</p>
                             </dd>
                         {% endif %}
@@ -172,7 +173,7 @@
                                             {% if confirm.screenshot %}Shown above, under Confirm this payment.{% else %}Can't be opened: the file is missing.{% endif %}
                                         {% elif can_confirm %}
                                             {% url 'pledges:receipt' pledge.pk payment.pk as receipt_url %}
-                                            <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" style="display: block; width: min(100%, 20rem); height: auto"></a>
+                                            <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
                                             <p>Deleted once you mark the payment paid or not found.</p>
                                         {% else %}
                                             Sent. Only people who can confirm payments can see it.
