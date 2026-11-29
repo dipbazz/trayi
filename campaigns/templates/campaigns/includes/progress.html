@@ -7,7 +7,7 @@
         <div class="progress-bar" style="width: {{ campaign.progress_percent }}%"></div>
     </div>
 </div>
-{% elif campaign.amount_raised > 0 %}
+{% elif campaign.has_raised %}
 <div class="campaign-progress">
     <p class="meta"><strong>{% money campaign.amount_raised as raised %}{% if names_appeal %}{% blocktranslate trimmed %}This appeal has raised {{ raised }}{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}{{ raised }} raised{% endblocktranslate %}{% endif %}</strong></p>
 </div>

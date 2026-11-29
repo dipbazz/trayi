@@ -10,6 +10,9 @@ CURRENCY_CHOICES = [
     (code, f"{name} ({symbol.strip()})") for code, (name, symbol, _) in CURRENCIES.items()
 ]
 
+# The least amount format_money doesn't show as 0.
+LEAST_SHOWN = Decimal("0.5")
+
 
 def group_digits(number, grouping):
     """Put commas in a whole number: in threes, or for lakh the last three then pairs."""
