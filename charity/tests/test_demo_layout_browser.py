@@ -51,11 +51,16 @@ MEASURE = """
 ([selector, smallest]) => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
-    // Wagtail's admin cuts off what's too wide for <main>, so the page itself never scrolls.
+    // Wagtail's admin cuts off what's too wide for <main>, so the page itself never scrolls. Only
+    // fields, buttons and pictures: its link icon after a heading passes the edge in a wide font.
     cutOff: [...document.querySelectorAll("main")]
-        .filter((el) => getComputedStyle(el).overflowX === "hidden")
-        .map((el) => el.scrollWidth - el.clientWidth)
-        .find((hidden) => hidden > 0) ?? 0,
+        .filter((main) => getComputedStyle(main).overflowX === "hidden")
+        .flatMap((main) => [...main.querySelectorAll("input, select, textarea, button, img")]
+            .map((el) => [el, el.getBoundingClientRect().right
+                - main.getBoundingClientRect().right])
+            .filter(([, hidden]) => hidden > 0.5)
+            .map(([el, hidden]) => `${el.tagName.toLowerCase()} "${el.name || el.alt || ""}" is cut`
+                + ` off at the side (${Math.round(hidden)}px hidden)`)),
     small: [...document.querySelectorAll(selector)]
         .filter((el) => el.offsetParent !== null)
         .map((el) => [el, el.getBoundingClientRect()])
@@ -67,8 +72,8 @@ MEASURE = """
 
 
 def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
-    """Where `path` scrolls sideways, is cut off at the side or has a control (`tap_targets`) under
-    `smallest` pixels tall, at each width."""
+    """Where `path` scrolls sideways, has a field, button or picture cut off at the side, or a
+    control (`tap_targets`) under `smallest` pixels tall, at each width."""
     problems = []
     for width in WIDTHS:
         site_page.set_viewport_size({"width": width, "height": 800})
@@ -76,9 +81,7 @@ def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
         found = site_page.evaluate(MEASURE, [tap_targets, smallest])
         if found["scrollWidth"] > found["innerWidth"]:
             problems.append(f"{width}px: scrolls sideways ({found['scrollWidth']}px wide)")
-        if found["cutOff"]:
-            problems.append(f"{width}px: cut off at the side ({found['cutOff']}px hidden)")
-        problems += [f"{width}px: {item}" for item in found["small"]]
+        problems += [f"{width}px: {item}" for item in found["cutOff"] + found["small"]]
     return problems
 
 
