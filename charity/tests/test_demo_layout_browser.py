@@ -51,6 +51,11 @@ MEASURE = """
 ([selector, smallest]) => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
+    // Wagtail's admin cuts off what's too wide for <main>, so the page itself never scrolls.
+    cutOff: [...document.querySelectorAll("main")]
+        .filter((el) => getComputedStyle(el).overflowX === "hidden")
+        .map((el) => el.scrollWidth - el.clientWidth)
+        .find((hidden) => hidden > 0) ?? 0,
     small: [...document.querySelectorAll(selector)]
         .filter((el) => el.offsetParent !== null)
         .map((el) => [el, el.getBoundingClientRect()])
@@ -62,8 +67,8 @@ MEASURE = """
 
 
 def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
-    """Where `path` scrolls sideways or has a control (`tap_targets`) under `smallest` pixels
-    tall, at each width."""
+    """Where `path` scrolls sideways, is cut off at the side or has a control (`tap_targets`) under
+    `smallest` pixels tall, at each width."""
     problems = []
     for width in WIDTHS:
         site_page.set_viewport_size({"width": width, "height": 800})
@@ -71,6 +76,8 @@ def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
         found = site_page.evaluate(MEASURE, [tap_targets, smallest])
         if found["scrollWidth"] > found["innerWidth"]:
             problems.append(f"{width}px: scrolls sideways ({found['scrollWidth']}px wide)")
+        if found["cutOff"]:
+            problems.append(f"{width}px: cut off at the side ({found['cutOff']}px hidden)")
         problems += [f"{width}px: {item}" for item in found["small"]]
     return problems
 
@@ -162,6 +169,29 @@ def test_a_pledges_page_in_the_admin_fits_and_can_be_tapped_at_every_width(
     claimed = pledge.claim_paid(QRCode.objects.first(), "TXN-8841-0000000000000000000000")
     claimed.mark_not_found(by=moderator)
     pledge.claim_paid(QRCode.objects.first(), "TXN-8842")
+    client.force_login(moderator)
+
+    problems = layout_problems(
+        site_page,
+        reverse("pledges:inspect", args=[pledge.pk]),
+        tap_targets=".pledge-record :is(a, summary, button, input)",
+        smallest=24,
+    )
+
+    assert not problems, "\n".join(problems)
+
+
+def test_a_not_found_payments_form_fits_at_every_width(site_page, client, demo_site, moderator):
+    """A payment marked not found keeps its Mark as paid form, in the open payment's details:
+    its boxes ran 42px past the edge of a phone there (QA of #383)."""
+    pledge = Pledge.objects.create(
+        page=DonatePage.objects.live().first(),
+        amount=2500,
+        currency="NPR",
+        name="Asha Gurung",
+        email="asha@example.org",
+    )
+    pledge.claim_paid(QRCode.objects.first(), "TXN-8841").mark_not_found(by=moderator)
     client.force_login(moderator)
 
     problems = layout_problems(
