@@ -64,8 +64,9 @@
                             <dt>Screenshot of the receipt</dt>
                             <dd>
                                 {% url 'pledges:receipt' pledge.pk payment.pk as receipt_url %}
-                                <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
+                                {# Text first: on a wide screen the label lines up with the first line beside it. #}
                                 <p>Deleted once you mark the payment paid or not found.</p>
+                                <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
                             </dd>
                         {% endif %}
                     </dl>
@@ -173,8 +174,8 @@
                                             {% if confirm.screenshot %}Shown above, under Confirm this payment.{% else %}Can't be opened: the file is missing.{% endif %}
                                         {% elif can_confirm %}
                                             {% url 'pledges:receipt' pledge.pk payment.pk as receipt_url %}
-                                            <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
                                             <p>Deleted once you mark the payment paid or not found.</p>
+                                            <a href="{{ receipt_url }}"><img src="{{ receipt_url }}" alt="The supporter's screenshot of their receipt" class="receipt-image"></a>
                                         {% else %}
                                             Sent. Only people who can confirm payments can see it.
                                         {% endif %}
