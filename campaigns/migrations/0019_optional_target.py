@@ -5,6 +5,11 @@ from decimal import Decimal
 from django.db import migrations, models
 
 
+def empty_targets_to_zero(apps, schema_editor):
+    """Going back: the version before needs a target, and shows 0, as it did for no target."""
+    apps.get_model('campaigns', 'CampaignPage').objects.filter(target_amount=None).update(target_amount=0)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -22,4 +27,6 @@ class Migration(migrations.Migration):
             name='target_amount',
             field=models.DecimalField(blank=True, decimal_places=2, help_text="Leave empty (or enter 0) for an appeal without a target, such as one that's always open. It then shows the amount raised, with no progress bar.", max_digits=12, null=True, validators=[django.core.validators.MinValueValidator(Decimal('0'))]),
         ),
+        # Last, so it's undone first, while the target may still be empty.
+        migrations.RunPython(migrations.RunPython.noop, empty_targets_to_zero),
     ]
