@@ -16,8 +16,8 @@ and anything that acts on pledges: compare with `Frequency.MONTHLY`, never the s
 
 **The appeals page** lists every live, public appeal under it, newest start date first, nine per
 page, as cards. Filters at the top show **All appeals**, **Open appeals** (`?status=active`) and
-**Past appeals** (`?status=closed`). A card shows the photo, title, summary, "Rs … raised of
-Rs …" with a progress bar, and "This appeal has closed" when it has.
+**Past appeals** (`?status=closed`). A card shows the photo, title, summary,
+[progress](#progress-and-targets), and "This appeal has closed" when it has.
 
 **An appeal is open** until the end of its end date; with no end date it's ongoing. (An appeal
 whose start date is still to come counts as open.)
@@ -35,15 +35,34 @@ whose start date is still to come counts as open.)
 Editors fill an appeal in on four tabs: Content (summary of at most 300 characters, photo, body),
 Fundraising (target, amount raised, start and end dates, suggested amounts), Promote and
 Settings. An end date before the start date can't be saved. Previews show the page and the
-listing card. Progress is the amount raised as a share of the target, capped at 100%. Every
-amount in the admin (target, amount raised, a suggested amount, a pledge's amount) is a text box
-with a number keypad that accepts "1,00,000" as well as "100000", not a number input, which a
-scroll over it would change (#97; `core/number_fields.py`).
+listing card. Every amount in the admin (target, amount raised, a suggested amount, a pledge's
+amount) is a text box with a number keypad that accepts "1,00,000" as well as "100000", not a
+number input, which a scroll over it would change (#97; `core/number_fields.py`).
+
+### Progress and targets
+
+An appeal shows its progress on its page, its card and the
+[page of a gift to it](#sharing-a-gift): "Rs 3,000 raised of Rs 10,000" above a bar, the amount
+raised as a share of the target, capped at 100%.
+
+An appeal that's always open, such as one for running costs, may have no target: the team leaves
+**Target amount** empty, or types 0, which is saved as empty. It then shows "Rs 3,000 raised" with
+no bar (on a gift's page, "This appeal has raised Rs 3,000", so the total doesn't read as that
+supporter's own), and nothing at all while nothing is raised. Having no target and having no end
+date are separate choices. In code, ask `has_target`, never whether the target is `None`: a row or
+revision from before #305 can hold 0.
+
+Each language's copy of an appeal has its own target, as it has its own amount raised: change it on
+each.
+
+### The fundraising panel
 
 The admin's dashboard shows a **fundraising panel**: how many appeals are open, their total raised
 of their total target, and those closing within 14 days, so fundraisers see where things stand
-as soon as they log in. It counts each appeal once, whatever languages it's published in: its
-copy in the site's main language, else its copy in the other language, so its figures are the
+as soon as they log in. Appeals without a target are added up in a sentence of their own ("Rs 50,000
+raised by 1 open appeal without one."), and one closing soon shows what it has raised in place of
+its share of the target. The panel counts each appeal once, whatever languages it's published in:
+its copy in the site's main language, else its copy in the other language, so its figures are the
 main language's (#195).
 
 ## Donate page

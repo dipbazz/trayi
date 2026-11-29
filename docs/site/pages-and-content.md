@@ -373,7 +373,8 @@ of what editors publish, for a mobile app or a partner's website (`charity/api.p
 
 Appeals add `summary`, `hero_image` (an 800×450 rendition), `body`, `target_amount`,
 `amount_raised`, `progress_percent`, `start_date`, `end_date`, `is_active` and
-`donation_amounts` (each `amount` and `impact`). Stories add `date`, `introduction`, `hero_image`
+`donation_amounts` (each `amount` and `impact`). `target_amount` and `progress_percent` are null for
+an appeal [without a target](appeals-and-giving.md#progress-and-targets). Stories add `date`, `introduction`, `hero_image`
 (800×450), `body`, `tags` and `category_names`.
 
 ## Error pages

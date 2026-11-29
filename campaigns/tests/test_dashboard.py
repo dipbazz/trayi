@@ -58,6 +58,119 @@ class TestFundraisingDashboardPanel:
         assert "Flood relief" in html
 
 
+def overview(client):
+    """The fundraising panel's sentence, and its Closing soon lines, as they read."""
+    page = BeautifulSoup(client.get(reverse("wagtailadmin_home")).content, "html.parser")
+    heading = page.find(string=lambda text: text.strip() == "Fundraising overview")
+    paragraph = heading.find_next("p")
+    soon = page.find("h3", string="Closing soon")
+    items = soon.find_next("ul").find_all("li") if soon else []
+    return paragraph, [" ".join(item.get_text().split()) for item in items]
+
+
+@pytest.mark.django_db
+class TestAppealsWithoutATarget:
+    """Appeals without a target are added up on their own: their gifts never count towards the
+    others' targets (#305)."""
+
+    @pytest.fixture
+    def index(self, home_page):
+        return CampaignIndexPageFactory(parent=home_page)
+
+    @pytest.fixture
+    def with_targets(self, index):
+        CampaignPageFactory(parent=index, amount_raised=Decimal("10000"))
+        CampaignPageFactory(parent=index, amount_raised=Decimal("2500"))
+
+    def without_target(self, index, raised, **kwargs):
+        return CampaignPageFactory(
+            parent=index, target_amount=None, amount_raised=Decimal(raised), **kwargs
+        )
+
+    def said(self, client):
+        paragraph, _ = overview(client)
+        return " ".join(paragraph.get_text().split())
+
+    def test_both_kinds(self, admin_client, index, with_targets):
+        self.without_target(index, "50000")
+
+        assert self.said(admin_client) == (
+            "Rs 12,500 raised of Rs 20,000 across 2 open appeals with a target. "
+            "Rs 50,000 raised by 1 open appeal without one."
+        )
+
+    def test_each_amount_raised_stands_out(self, admin_client, index, with_targets):
+        self.without_target(index, "50000")
+
+        paragraph, _ = overview(admin_client)
+
+        assert [strong.get_text() for strong in paragraph.find_all("strong")] == [
+            "Rs 12,500",
+            "Rs 50,000",
+        ]
+
+    def test_both_kinds_counts_the_other_way_round(self, admin_client, index):
+        CampaignPageFactory(parent=index, amount_raised=Decimal("2500"))
+        self.without_target(index, "50000")
+        self.without_target(index, "0")
+
+        assert self.said(admin_client) == (
+            "Rs 2,500 raised of Rs 10,000 across 1 open appeal with a target. "
+            "Rs 50,000 raised by 2 open appeals without one."
+        )
+
+    @pytest.mark.parametrize(
+        ("raised", "sentence"),
+        [
+            (["50000"], "Rs 50,000 raised by 1 open appeal without a target."),
+            (["50000", "0"], "Rs 50,000 raised by 2 open appeals without a target."),
+        ],
+    )
+    def test_only_appeals_without_a_target(self, admin_client, index, raised, sentence):
+        for amount in raised:
+            self.without_target(index, amount)
+
+        assert self.said(admin_client) == sentence
+
+    def test_a_0_from_before_is_no_target(self, admin_client, index):
+        CampaignPageFactory(parent=index, amount_raised=Decimal("50000"))
+        CampaignPage.objects.update(target_amount=0)
+
+        assert self.said(admin_client) == "Rs 50,000 raised by 1 open appeal without a target."
+
+    def test_only_appeals_with_a_target_reads_as_before(self, admin_client, with_targets):
+        assert self.said(admin_client) == "Rs 12,500 raised of Rs 20,000 across 2 open appeals."
+
+    def test_no_open_appeals_reads_as_before(self, admin_client, index):
+        assert self.said(admin_client) == "Rs 0 raised of Rs 0 across 0 open appeals."
+
+    @pytest.mark.parametrize(
+        ("raised", "shown"), [("50000", "(Rs 50,000 raised)"), ("0", "(Rs 0 raised)")]
+    )
+    @pytest.mark.parametrize("target", [None, 0])
+    def test_closing_soon_says_what_has_been_raised(
+        self, admin_client, index, raised, shown, target
+    ):
+        self.without_target(
+            index, raised, title="Meals", end_date=TODAY + datetime.timedelta(days=5)
+        )
+        CampaignPage.objects.update(target_amount=target)
+
+        _, [line] = overview(admin_client)
+
+        assert line.startswith("Meals closes")
+        assert line.endswith(shown)
+
+    def test_closing_soon_with_a_target_reads_as_before(self, admin_client, index):
+        CampaignPageFactory(
+            parent=index, title="Flood relief", end_date=TODAY + datetime.timedelta(days=5)
+        )
+
+        _, [line] = overview(admin_client)
+
+        assert line.endswith("(25% of target)")
+
+
 def translated(page, locale, **fields):
     """`page`'s published translation into `locale`, with `fields` changed."""
     translation = page.copy_for_translation(locale)

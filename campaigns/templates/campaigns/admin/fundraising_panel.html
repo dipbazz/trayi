@@ -1,8 +1,15 @@
 {% load money_tags wagtailadmin_tags %}
 {% panel id="fundraising" heading="Fundraising overview" classname="w-panel--dashboard" %}
     <p>
-        <strong>{% money total_raised %}</strong> raised of {% money total_target %}
-        across {{ open_count }} open appeal{{ open_count|pluralize }}.
+        {% if with_target.count or not without_target.count %}
+            <strong>{% money with_target.raised %}</strong> raised of {% money with_target.target %}
+            across {{ with_target.count }} open appeal{{ with_target.count|pluralize }}{% if without_target.count %} with a target{% endif %}.
+        {% endif %}
+        {% if without_target.count %}
+            <strong>{% money without_target.raised %}</strong> raised by
+            {{ without_target.count }} open appeal{{ without_target.count|pluralize }}
+            without {% if with_target.count %}one{% else %}a target{% endif %}.
+        {% endif %}
     </p>
     {% if closing_soon %}
         <h3>Closing soon</h3>
@@ -10,7 +17,7 @@
             {% for campaign in closing_soon %}
                 <li>
                     <a href="{% url 'wagtailadmin_pages:edit' campaign.pk %}">{{ campaign.title }}</a>
-                    closes {{ campaign.end_date|date:"j M" }} ({{ campaign.progress_percent }}% of target)
+                    closes {{ campaign.end_date|date:"j M" }} ({% if campaign.has_target %}{{ campaign.progress_percent }}% of target{% else %}{% money campaign.amount_raised %} raised{% endif %})
                 </li>
             {% endfor %}
         </ul>
