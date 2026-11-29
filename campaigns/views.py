@@ -542,6 +542,10 @@ class PledgeViewSet(ModelViewSet):
         which then needs checking: said now, as the dashboard doesn't list it."""
         payment = self.confirmable_payment(request, pk, payment_pk)
         pledge = payment.pledge
+        if not payment.team_confirms:
+            # Its provider answers for it, so its page has no form to put a mistake right in.
+            messages.error(request, "This payment can't be marked paid.")
+            return self.go_back(request, pk)
         form = MarkPaidForm(request.POST, pledge=pledge, payment=payment)
         if not form.is_valid():
             # Paid by now, so its form is gone from the page: what happened, not the mistake.
