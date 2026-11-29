@@ -39,7 +39,7 @@
                 </p>
                 {% if summary %}<p class="lead">{{ summary }}</p>{% endif %}
                 {% if appeal %}
-                    {% include "campaigns/includes/progress.html" with campaign=appeal %}
+                    {% include "campaigns/includes/progress.html" with campaign=appeal names_appeal=True %}
                     {% if not appeal.is_active %}
                         <p class="meta">{% blocktranslate trimmed with closed=appeal.end_date|date:"j F Y" %}This appeal closed on {{ closed }}. Thank you to everyone who gave.{% endblocktranslate %}</p>
                     {% endif %}

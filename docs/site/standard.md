@@ -93,6 +93,16 @@ In this order:
 
 The registration line is in the footer only.
 
+## An appeal's progress
+
+Wherever an appeal's progress shows, it's the same on every site: with a target, "Rs … raised of
+Rs …" and a bar; with none, such as an appeal that's always open, "Rs … raised" and no bar, since a
+bar with nothing to measure against tells a screen reader nothing
+([WCAG 2.2](https://www.w3.org/TR/WCAG22/) 1.3.1 and 4.1.2), and nothing at all while nothing is
+raised. With no target, a gift's page says "This appeal has raised Rs …" instead, so the total
+doesn't read as that supporter's own. A charity never needs a made-up target
+([Progress and targets](appeals-and-giving.md#progress-and-targets)).
+
 ## The Donate page
 
 Every way to give (eSewa, Khalti, QR, bank transfer, card, whichever the charity takes), where the

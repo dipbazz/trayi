@@ -55,6 +55,15 @@ class TestCampaignsEndpoint:
         assert item["progress_percent"] == 25
         assert item["is_active"] is True
 
+    def test_without_a_target_there_is_no_progress(self, client, campaign_index):
+        page = CampaignPageFactory(parent=campaign_index, target_amount=None)
+
+        data = client.get(f"{API}/pages/{page.pk}/").json()
+
+        assert data["target_amount"] is None
+        assert data["progress_percent"] is None
+        assert Decimal(data["amount_raised"]) == Decimal("2500")
+
     def test_detail_includes_body_image_rendition_and_donation_amounts(self, client, campaign):
         data = client.get(f"{API}/pages/{campaign.pk}/").json()
 
