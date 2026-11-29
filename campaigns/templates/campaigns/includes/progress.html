@@ -1,7 +1,14 @@
 {% load i18n money_tags %}
+{# An appeal's progress. Without a target: what's been raised, with no bar, or nothing while that's nothing (#305). names_appeal: says whose total it is, where the words before it are about something else, as on a gift's page. #}
+{% if campaign.has_target %}
 <div class="campaign-progress">
     <p class="meta"><strong>{% money campaign.amount_raised as raised %}{% money campaign.target_amount as target %}{% blocktranslate trimmed %}{{ raised }} raised of {{ target }}{% endblocktranslate %}</strong></p>
     <div class="progress" role="progressbar" aria-label="{% translate "Fundraising progress" %}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ campaign.progress_percent }}">
         <div class="progress-bar" style="width: {{ campaign.progress_percent }}%"></div>
     </div>
 </div>
+{% elif campaign.amount_raised > 0 %}
+<div class="campaign-progress">
+    <p class="meta"><strong>{% money campaign.amount_raised as raised %}{% if names_appeal %}{% blocktranslate trimmed %}This appeal has raised {{ raised }}{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}{{ raised }} raised{% endblocktranslate %}{% endif %}</strong></p>
+</div>
+{% endif %}

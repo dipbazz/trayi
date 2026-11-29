@@ -80,7 +80,8 @@ Body text is 1.0625rem with a line height of 1.6; headings are dark teal at 1.2.
   starts `hidden`, which always wins over a class's `display`.
 - **Cards** (appeals, stories): a white box with a border, photo on top, in a grid that fits as
   many 18rem columns as the screen allows.
-- **Progress**: "Rs … raised of Rs …" above a rounded amber bar on a grey track.
+- **Progress**: "Rs … raised of Rs …" above a rounded amber bar on a grey track; for an appeal
+  without a target, "Rs … raised" alone.
 - **Filter pills** (appeal status, news categories): rounded, grey; the selected one filled teal
   and bold, so it doesn't rely on colour alone.
 - **The home page banner**: the photo under a 75% dark teal overlay on phones, so white text stays

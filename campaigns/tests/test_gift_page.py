@@ -228,6 +228,44 @@ class TestAQRPaymentBeingChecked:
         assert "Gave Rs 2,500 on" in text(client.get(gift_path(donate_page, gift)))
 
 
+class TestTheAppealsProgress:
+    def test_with_a_target(self, client, donate_page, appeal):
+        appeal.target_amount, appeal.amount_raised = 10000, 3000
+        appeal.save_revision().publish()
+        gift = pledge_in("paid", donate_page, appeal)
+
+        page = soup(client.get(gift_path(donate_page, gift)))
+
+        progress = page.find(class_="campaign-progress")
+        assert progress.get_text(strip=True) == "Rs 3,000 raised of Rs 10,000"
+        assert progress.find(role="progressbar")["aria-valuenow"] == "30"
+
+    def test_without_a_target_says_the_total_is_the_appeals(self, client, donate_page, appeal):
+        """After "Asha is supporting …" and "Gave Rs …", "Rs 3,000 raised" would read as Asha's
+        own total (#305)."""
+        appeal.target_amount, appeal.amount_raised = None, 3000
+        appeal.save_revision().publish()
+        gift = pledge_in("paid", donate_page, appeal)
+
+        page = soup(client.get(gift_path(donate_page, gift)))
+
+        progress = page.find(class_="campaign-progress")
+        assert progress.get_text(strip=True) == "This appeal has raised Rs 3,000"
+        assert page.find(role="progressbar") is None
+
+    def test_without_a_target_shows_nothing_while_nothing_is_raised(
+        self, client, donate_page, appeal
+    ):
+        appeal.target_amount, appeal.amount_raised = None, 0
+        appeal.save_revision().publish()
+        gift = pledge_in("paid", donate_page, appeal)
+
+        page = soup(client.get(gift_path(donate_page, gift)))
+
+        assert page.find(class_="campaign-progress") is None
+        assert "raised" not in page.get_text()
+
+
 class TestTheAppealsState:
     def test_once_the_target_is_reached_friends_can_still_give(self, client, donate_page, appeal):
         appeal.amount_raised = appeal.target_amount

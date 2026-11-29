@@ -14,6 +14,7 @@ from wagtail.users.models import UserProfile
 from campaigns.forms import PledgeForm
 from campaigns.models import Payment, Pledge, StepKind
 from campaigns.tests.test_qr import make_code
+from campaigns.tests.test_sharing import pledge_in
 from campaigns.wagtail_hooks import waited
 from core.models import SiteSettings
 
@@ -87,6 +88,37 @@ class TestAppealsInNepali:
 
         assert "Rs 46,87,500 मध्ये Rs 1,00,000 जम्मा भयो" in visible_text(response)
         assert 'aria-label="कोष सङ्कलनको प्रगति"' in response.content.decode()
+
+    def test_an_appeal_without_a_target(self, client, nepali_appeal):
+        nepali_appeal.target_amount = None
+        nepali_appeal.amount_raised = 3000
+        nepali_appeal.save_revision().publish()
+
+        for url in (nepali_appeal.url, nepali_appeal.get_parent().url):
+            page = soup(client.get(url))
+            lines = [line.get_text(strip=True) for line in page.select(".campaign-progress")]
+            assert "Rs 3,000 जम्मा भयो" in lines
+            assert "raised" not in page.get_text()
+
+    def test_an_appeal_without_a_target_and_nothing_raised(self, client, nepali_appeal):
+        nepali_appeal.target_amount = None
+        nepali_appeal.amount_raised = 0
+        nepali_appeal.save_revision().publish()
+
+        assert "जम्मा भयो" not in visible_text(client.get(nepali_appeal.url))
+
+    def test_the_gift_page_of_an_appeal_without_a_target(
+        self, client, nepali_donate_page, nepali_appeal
+    ):
+        nepali_appeal.target_amount = None
+        nepali_appeal.amount_raised = 3000
+        nepali_appeal.save_revision().publish()
+        gift = pledge_in("paid", nepali_donate_page, nepali_appeal)
+
+        page = soup(client.get(f"{nepali_donate_page.url}gifts/{gift.gift_code}/"))
+
+        progress = page.find(class_="campaign-progress")
+        assert progress.get_text(strip=True) == "यो अपिलमा Rs 3,000 जम्मा भयो"
 
     def test_an_appeal_s_closing_date_in_nepali(self, client, nepali_appeal):
         nepali_appeal.end_date = nepali_appeal.start_date.replace(year=2099)
