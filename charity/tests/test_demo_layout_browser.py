@@ -51,6 +51,16 @@ MEASURE = """
 ([selector, smallest]) => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
+    // Wagtail's admin cuts off what's too wide for <main>, so the page itself never scrolls. Only
+    // fields, buttons and pictures: its link icon after a heading passes the edge in a wide font.
+    cutOff: [...document.querySelectorAll("main")]
+        .filter((main) => getComputedStyle(main).overflowX === "hidden")
+        .flatMap((main) => [...main.querySelectorAll("input, select, textarea, button, img")]
+            .map((el) => [el, el.getBoundingClientRect().right
+                - main.getBoundingClientRect().right])
+            .filter(([, hidden]) => hidden > 0.5)
+            .map(([el, hidden]) => `${el.tagName.toLowerCase()} "${el.name || el.alt || ""}" is cut`
+                + ` off at the side (${Math.round(hidden)}px hidden)`)),
     small: [...document.querySelectorAll(selector)]
         .filter((el) => el.offsetParent !== null)
         .map((el) => [el, el.getBoundingClientRect()])
@@ -62,8 +72,8 @@ MEASURE = """
 
 
 def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
-    """Where `path` scrolls sideways or has a control (`tap_targets`) under `smallest` pixels
-    tall, at each width."""
+    """Where `path` scrolls sideways, has a field, button or picture cut off at the side, or a
+    control (`tap_targets`) under `smallest` pixels tall, at each width."""
     problems = []
     for width in WIDTHS:
         site_page.set_viewport_size({"width": width, "height": 800})
@@ -71,7 +81,7 @@ def layout_problems(site_page, path, tap_targets=TAP_TARGETS, smallest=44):
         found = site_page.evaluate(MEASURE, [tap_targets, smallest])
         if found["scrollWidth"] > found["innerWidth"]:
             problems.append(f"{width}px: scrolls sideways ({found['scrollWidth']}px wide)")
-        problems += [f"{width}px: {item}" for item in found["small"]]
+        problems += [f"{width}px: {item}" for item in found["cutOff"] + found["small"]]
     return problems
 
 
@@ -170,6 +180,89 @@ def test_a_pledges_page_in_the_admin_fits_and_can_be_tapped_at_every_width(
         tap_targets=".pledge-record :is(a, summary, button, input)",
         smallest=24,
     )
+
+    assert not problems, "\n".join(problems)
+
+
+def test_a_not_found_payments_form_fits_at_every_width(site_page, client, demo_site, moderator):
+    """A payment marked not found keeps its Mark as paid form, in the open payment's details:
+    its boxes ran 42px past the edge of a phone there (QA of #383)."""
+    pledge = Pledge.objects.create(
+        page=DonatePage.objects.live().first(),
+        amount=2500,
+        currency="NPR",
+        name="Asha Gurung",
+        email="asha@example.org",
+    )
+    pledge.claim_paid(QRCode.objects.first(), "TXN-8841").mark_not_found(by=moderator)
+    client.force_login(moderator)
+
+    problems = layout_problems(
+        site_page,
+        reverse("pledges:inspect", args=[pledge.pk]),
+        tap_targets=".pledge-record :is(a, summary, button, input)",
+        smallest=24,
+    )
+
+    assert not problems, "\n".join(problems)
+
+
+# How much taller each Payments to confirm row is than the link in it.
+ROW_PADDING = """
+() => [...document.querySelectorAll("#payments-to-confirm-section tbody tr")].map((row) =>
+    row.getBoundingClientRect().height
+        - row.querySelector("a").getBoundingClientRect().height)
+"""
+
+# Each word of the Payments to confirm rows that the browser split over two lines.
+BROKEN_WORDS = """
+() => [...document.querySelectorAll("#payments-to-confirm-section tbody a")].flatMap((link) => {
+    // The row's text is one text node: amount · way · name · how long ago.
+    const node = link.firstChild;
+    const broken = [];
+    for (const match of node.textContent.matchAll(/\\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (range.getClientRects().length > 1) {
+            broken.push(`"${match[0]}" in "${link.textContent.trim()}"`);
+        }
+    }
+    return broken;
+})
+"""
+
+
+def test_the_dashboard_with_payments_to_confirm_fits_and_can_be_tapped_at_every_width(
+    site_page, client, demo_site, moderator
+):
+    """The team opens the dashboard on a phone to see who says they've paid (#383): each row is
+    one link at least 44px tall that fills it (the row adds no space of its own), and at 320px a
+    long name wraps between words, never inside one. Eleven waiting, so "See all" shows too."""
+    page = DonatePage.objects.live().first()
+    for n in range(11):
+        Pledge.objects.create(
+            page=page,
+            amount=25000,
+            currency="NPR",
+            name="Bhagirathi Shrestha-Chaudhary" if n == 0 else f"Sita Sharma {n}",
+            email="sita@example.com",
+        ).claim_paid(QRCode.objects.first(), "TXN-8841")
+    client.force_login(moderator)
+
+    problems = layout_problems(
+        site_page,
+        reverse("wagtailadmin_home"),
+        tap_targets="#payments-to-confirm-section :is(tbody, p) a",
+    )
+    site_page.set_viewport_size({"width": 320, "height": 800})
+    site_page.goto(SITE + reverse("wagtailadmin_home"))
+    problems += [f"320px: {word} is split" for word in site_page.evaluate(BROKEN_WORDS)]
+    problems += [
+        f"320px: a row is {extra:.0f}px taller than its link"
+        for extra in site_page.evaluate(ROW_PADDING)
+        if extra > 2  # the line between rows
+    ]
 
     assert not problems, "\n".join(problems)
 

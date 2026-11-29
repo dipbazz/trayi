@@ -911,6 +911,16 @@ class TestTheMarkPaidForm:
 
         assert "amount" in form.errors
 
+    def test_what_they_said_is_shown_as_typed_however_the_form_is_drawn(self, pledge, esewa_qr):
+        """The transaction ID is typed on a public page; Django's own form templates print help
+        text unescaped, so the form escapes it rather than every template that draws it."""
+        payment = pledge.claim_paid(esewa_qr, "<img src=x onerror=alert(1)>")
+
+        drawn = str(MarkPaidForm(pledge=pledge, payment=payment)["reference"].as_field_group())
+
+        assert "They said: &lt;img src=x onerror=alert(1)&gt;" in drawn
+        assert "<img" not in drawn
+
 
 class TestConfirmingInTheAdmin:
     @pytest.fixture
