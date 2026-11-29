@@ -75,10 +75,21 @@ class TestFundraisingProgress:
         assert campaign.progress_percent == expected
 
     @pytest.mark.parametrize(
-        ("target", "expected"), [(Decimal("1"), True), (Decimal("0"), False), (None, False)]
+        ("target", "expected"),
+        [
+            (Decimal("1"), True),
+            (Decimal("0.50"), True),
+            (Decimal("0.49"), False),
+            (Decimal("0"), False),
+            (None, False),
+        ],
     )
-    def test_empty_and_0_both_mean_no_target(self, target, expected):
+    def test_empty_and_what_shows_as_0_mean_no_target(self, target, expected):
         assert CampaignPage(target_amount=target).has_target is expected
+
+    @pytest.mark.parametrize(("raised", "expected"), [("0.50", True), ("0.49", False)])
+    def test_what_shows_as_0_is_nothing_raised(self, raised, expected):
+        assert CampaignPage(amount_raised=Decimal(raised)).has_raised is expected
 
     def test_campaign_without_end_date_is_active(self):
         assert CampaignPage(start_date=TODAY, end_date=None).is_active
@@ -263,8 +274,9 @@ class TestAnAppealWithoutATarget:
             assert line.get_text(strip=True) == "Rs 3,000 raised"
             assert page.find(role="progressbar") is None
 
-    def test_shows_nothing_while_nothing_is_raised(self, client, without_target):
-        for response in self.places(client, without_target("0")):
+    @pytest.mark.parametrize("raised", ["0", "0.49"])
+    def test_shows_nothing_while_nothing_is_raised(self, client, without_target, raised):
+        for response in self.places(client, without_target(raised)):
             page = BeautifulSoup(response.content, "html.parser")
             assert page.select(".campaign-progress, .progress") == []
             assert "raised" not in text_of(response)
@@ -363,9 +375,9 @@ class TestAmountsInTheAdmin:
         assert (draft.target_amount, draft.amount_raised) == (Decimal("100000.50"), 25000)
         assert draft.donation_amounts.get().amount == 2500
 
-    @pytest.mark.parametrize("target", ["", "0", "0.00"])
+    @pytest.mark.parametrize("target", ["", "0", "0.00", "0.49"])
     def test_an_appeal_without_a_target(self, client, editor, campaign_index, target):
-        """Left empty or typed as 0, it's saved as empty (#305)."""
+        """Left empty, or typed as 0 or what shows as 0, it's saved as empty (#305)."""
         campaign = CampaignPageFactory(parent=campaign_index)
         client.force_login(editor)
         data = nested_form_data(

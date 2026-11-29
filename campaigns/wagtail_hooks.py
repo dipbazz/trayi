@@ -20,6 +20,7 @@ from campaigns.views import (
     to_confirm_list_url,
 )
 from core.languages import main_language
+from core.money import LEAST_SHOWN
 
 CLOSING_SOON_DAYS = 14
 # The most payments to confirm the dashboard lists; "See all" opens the rest in the Pledges list.
@@ -47,12 +48,12 @@ class FundraisingPanel(Component):
         today = datetime.date.today()
         open_appeals = once_each(CampaignPage.objects.live().active())
         # Apart, so gifts to an appeal without a target never count towards the others' targets.
-        with_target = open_appeals.filter(target_amount__gt=0).aggregate(
+        with_target = open_appeals.filter(target_amount__gte=LEAST_SHOWN).aggregate(
             count=Count("pk"),
             raised=Sum("amount_raised", default=0),
             target=Sum("target_amount", default=0),
         )
-        without_target = open_appeals.exclude(target_amount__gt=0).aggregate(
+        without_target = open_appeals.exclude(target_amount__gte=LEAST_SHOWN).aggregate(
             count=Count("pk"), raised=Sum("amount_raised", default=0)
         )
         context.update(

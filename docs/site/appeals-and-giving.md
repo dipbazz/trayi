@@ -49,7 +49,8 @@ An appeal that's always open, such as one for running costs, may have no target:
 **Target amount** empty, or types 0, which is saved as empty. It then shows "Rs 3,000 raised" with
 no bar (on a gift's page, "This appeal has raised Rs 3,000", so the total doesn't read as that
 supporter's own), and nothing at all while nothing is raised. Having no target and having no end
-date are separate choices. In code, ask `has_target`, never whether the target is `None`: a row or
+date are separate choices. Amounts show as whole numbers, so one under 0.50, which would show as 0,
+counts as 0 for both. In code, ask `has_target`, never whether the target is `None`: a row or
 revision from before #305 can hold 0.
 
 Each language's copy of an appeal has its own target, as it has its own amount raised: change it on

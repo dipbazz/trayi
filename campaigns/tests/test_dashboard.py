@@ -132,9 +132,10 @@ class TestAppealsWithoutATarget:
 
         assert self.said(admin_client) == sentence
 
-    def test_a_0_from_before_is_no_target(self, admin_client, index):
+    @pytest.mark.parametrize("target", ["0", "0.49"])
+    def test_what_shows_as_0_from_before_is_no_target(self, admin_client, index, target):
         CampaignPageFactory(parent=index, amount_raised=Decimal("50000"))
-        CampaignPage.objects.update(target_amount=0)
+        CampaignPage.objects.update(target_amount=Decimal(target))
 
         assert self.said(admin_client) == "Rs 50,000 raised by 1 open appeal without a target."
 

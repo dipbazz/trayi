@@ -69,7 +69,7 @@ from core.models import (
     TextInEachLanguage,
     TextInEachLanguageMixin,
 )
-from core.money import CURRENCY_CHOICES, format_money
+from core.money import CURRENCY_CHOICES, LEAST_SHOWN, format_money
 from core.phone import default_phone_country
 from core.publishing import PublishGuardMixin
 from nepal_payments import (
@@ -223,7 +223,11 @@ class CampaignPage(PublishGuardMixin, SocialMetaMixin, Page):
 
     @property
     def has_target(self):
-        return bool(self.target_amount)
+        return self.target_amount is not None and self.target_amount >= LEAST_SHOWN
+
+    @property
+    def has_raised(self):
+        return self.amount_raised >= LEAST_SHOWN
 
     @property
     def progress_percent(self):
