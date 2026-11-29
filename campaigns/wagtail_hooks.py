@@ -1,7 +1,7 @@
 import datetime
 from dataclasses import dataclass
 
-from django.db.models import Min, Prefetch, Q, Sum
+from django.db.models import Count, Min, Prefetch, Q, Sum
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
@@ -20,6 +20,7 @@ from campaigns.views import (
     to_confirm_list_url,
 )
 from core.languages import main_language
+from core.money import LEAST_SHOWN
 
 CLOSING_SOON_DAYS = 14
 # The most payments to confirm the dashboard lists; "See all" opens the rest in the Pledges list.
@@ -46,14 +47,21 @@ class FundraisingPanel(Component):
         context = super().get_context_data(parent_context)
         today = datetime.date.today()
         open_appeals = once_each(CampaignPage.objects.live().active())
-        totals = open_appeals.aggregate(raised=Sum("amount_raised"), target=Sum("target_amount"))
+        # Apart, so gifts to an appeal without a target never count towards the others' targets.
+        with_target = open_appeals.filter(target_amount__gte=LEAST_SHOWN).aggregate(
+            count=Count("pk"),
+            raised=Sum("amount_raised", default=0),
+            target=Sum("target_amount", default=0),
+        )
+        without_target = open_appeals.exclude(target_amount__gte=LEAST_SHOWN).aggregate(
+            count=Count("pk"), raised=Sum("amount_raised", default=0)
+        )
         context.update(
             {
                 # The money tag reads the currency from the request's Site settings.
                 "request": parent_context["request"],
-                "open_count": open_appeals.count(),
-                "total_raised": totals["raised"] or 0,
-                "total_target": totals["target"] or 0,
+                "with_target": with_target,
+                "without_target": without_target,
                 "closing_soon": open_appeals.filter(
                     end_date__lte=today + datetime.timedelta(days=CLOSING_SOON_DAYS)
                 ).order_by("end_date"),

@@ -69,7 +69,7 @@ from core.models import (
     TextInEachLanguage,
     TextInEachLanguageMixin,
 )
-from core.money import CURRENCY_CHOICES, format_money
+from core.money import CURRENCY_CHOICES, LEAST_SHOWN, format_money
 from core.phone import default_phone_country
 from core.publishing import PublishGuardMixin
 from nepal_payments import (
@@ -144,14 +144,24 @@ class CampaignPage(PublishGuardMixin, SocialMetaMixin, Page):
     )
     body = StreamField(BaseStreamBlock(), blank=True)
 
+    # Ask has_target whether there is one: an old row or revision can still hold 0 for none.
     target_amount = models.DecimalField(
-        max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))]
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text=(
+            "Leave empty (or enter 0) for an appeal without a target, such as one that's always "
+            "open. It then shows the amount raised, with no progress bar."
+        ),
     )
     amount_raised = models.DecimalField(
         max_digits=12,
         decimal_places=2,
         default=Decimal("0"),
         validators=[MinValueValidator(Decimal("0"))],
+        help_text="Shown on the appeal. With no target, it's shown once it's above 0.",
     )
     start_date = models.DateField(default=datetime.date.today)
     end_date = models.DateField(null=True, blank=True, help_text="Leave blank for ongoing appeals.")
@@ -212,9 +222,18 @@ class CampaignPage(PublishGuardMixin, SocialMetaMixin, Page):
     ]
 
     @property
+    def has_target(self):
+        return self.target_amount is not None and self.target_amount >= LEAST_SHOWN
+
+    @property
+    def has_raised(self):
+        return self.amount_raised >= LEAST_SHOWN
+
+    @property
     def progress_percent(self):
-        if not self.target_amount:
-            return 0
+        """None without a target: there's nothing to be a share of."""
+        if not self.has_target:
+            return None
         return min(int(self.amount_raised / self.target_amount * 100), 100)
 
     @property
@@ -223,10 +242,12 @@ class CampaignPage(PublishGuardMixin, SocialMetaMixin, Page):
 
     @property
     def target_reached(self):
-        return bool(self.target_amount) and self.amount_raised >= self.target_amount
+        return self.has_target and self.amount_raised >= self.target_amount
 
     def clean(self):
         super().clean()
+        if not self.has_target:
+            self.target_amount = None
         if self.end_date and self.start_date and self.end_date < self.start_date:
             raise ValidationError({"end_date": "The end date must be after the start date."})
 

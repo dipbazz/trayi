@@ -331,6 +331,14 @@ msgstr "%(target)s मध्ये %(raised)s जम्मा भयो"
 msgid "Fundraising progress"
 msgstr "कोष सङ्कलनको प्रगति"
 
+#, python-format
+msgid "This appeal has raised %(raised)s"
+msgstr "यो अपिलमा %(raised)s जम्मा भयो"
+
+#, python-format
+msgid "%(raised)s raised"
+msgstr "%(raised)s जम्मा भयो"
+
 msgid "Test payment completed. No money was taken."
 msgstr "परीक्षण भुक्तानी पूरा भयो। कुनै पैसा लिइएन।"
 

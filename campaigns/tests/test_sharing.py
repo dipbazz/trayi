@@ -349,7 +349,9 @@ class TestTargetReached:
 
         assert appeal.target_reached is reached
 
-    def test_never_without_a_target(self, appeal):
-        appeal.amount_raised, appeal.target_amount = Decimal("0"), Decimal("0")
+    @pytest.mark.parametrize("raised", [Decimal("0"), Decimal("3000")])
+    @pytest.mark.parametrize("target", [None, Decimal("0")])
+    def test_never_without_a_target(self, appeal, target, raised):
+        appeal.amount_raised, appeal.target_amount = raised, target
 
         assert appeal.target_reached is False
