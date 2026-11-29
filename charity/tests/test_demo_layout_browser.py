@@ -250,7 +250,7 @@ def test_the_dashboard_with_payments_to_confirm_fits_and_can_be_tapped_at_every_
     problems = layout_problems(
         site_page,
         reverse("wagtailadmin_home"),
-        tap_targets="#payments-to-confirm-section tbody a",
+        tap_targets="#payments-to-confirm-section :is(tbody, p) a",
     )
     site_page.set_viewport_size({"width": 320, "height": 800})
     site_page.goto(SITE + reverse("wagtailadmin_home"))
