@@ -46,10 +46,10 @@ and Stories are published, and the header has no Donate button until the Donate 
 
 ## Pages still to write
 
-The top of the admin's dashboard lists what's left of the [standard](standard.md#pages-every-site-has)
-on the site, on every site, however it was built: "Pages still to write: 4 of 16", counting each
-standard page with a page type today once per language. Rows are grouped by language, main
-language first: the privacy notice, Donate, About us, Appeals and Stories, then the volunteer
+The top of the admin's dashboard (under Payments to confirm, for moderators) lists what's left of
+the [standard](standard.md#pages-every-site-has) on the site, on every site, however it was built:
+"Pages still to write: 4 of 16", counting each standard page with a page type today once per
+language. Rows are grouped by language, main language first: the privacy notice, Donate, About us, Appeals and Stories, then the volunteer
 form, Contact and the accessibility statement. Each is the
 page's title, linked to edit it if you may, and one status: **Not set**, **Draft**, **Has [Write:
 …] text**, **Not translated yet** with a Translate link, or **Translate after publishing** while
