@@ -6,9 +6,11 @@
 {% endif %}
 {% panel id="payments-to-confirm" heading=heading classname="w-panel--dashboard" %}
     {% comment %}Wagtail's dashboard listing, as in Still to write, draws the line between rows and
-    pads the cell's sides like w-px-6 on the paragraphs. no-padding drops only the cell's top and
-    bottom, so each row is one link filling the row, at least 44px tall (w-py-3 around a line of
-    text), whose own text names the amount and the supporter (#383).{% endcomment %}
+    pads the cell's sides like w-px-6 on the paragraphs. The link's w-py-3 is the only space above
+    and below the text: no-padding drops the cell's on a wide screen, and padding-block the row's,
+    where Wagtail pads the row instead on a narrow one (none of its classes outranks that). So each
+    row is one link filling it, at least 44px tall, whose own text names the amount and the
+    supporter (#383).{% endcomment %}
     {% if result.rows %}
         <table class="listing listing--dashboard">
             <thead class="w-sr-only">
@@ -18,7 +20,7 @@
             </thead>
             <tbody>
                 {% for row in result.rows %}
-                    <tr>
+                    <tr style="padding-block: 0">
                         <td class="title no-padding">
                             <a class="w-block w-py-3" href="{{ row.url }}">
                                 {% if row.payment %}

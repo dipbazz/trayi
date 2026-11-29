@@ -204,6 +204,13 @@ def test_a_not_found_payments_form_fits_at_every_width(site_page, client, demo_s
     assert not problems, "\n".join(problems)
 
 
+# How much taller each Payments to confirm row is than the link in it.
+ROW_PADDING = """
+() => [...document.querySelectorAll("#payments-to-confirm-section tbody tr")].map((row) =>
+    row.getBoundingClientRect().height
+        - row.querySelector("a").getBoundingClientRect().height)
+"""
+
 # Each word of the Payments to confirm rows that the browser split over two lines.
 BROKEN_WORDS = """
 () => [...document.querySelectorAll("#payments-to-confirm-section tbody a")].flatMap((link) => {
@@ -227,8 +234,8 @@ def test_the_dashboard_with_payments_to_confirm_fits_and_can_be_tapped_at_every_
     site_page, client, demo_site, moderator
 ):
     """The team opens the dashboard on a phone to see who says they've paid (#383): each row is
-    one link at least 44px tall, and at 320px a long name wraps between words, never inside one.
-    Eleven waiting, so "See all" shows too."""
+    one link at least 44px tall that fills it (the row adds no space of its own), and at 320px a
+    long name wraps between words, never inside one. Eleven waiting, so "See all" shows too."""
     page = DonatePage.objects.live().first()
     for n in range(11):
         Pledge.objects.create(
@@ -248,6 +255,11 @@ def test_the_dashboard_with_payments_to_confirm_fits_and_can_be_tapped_at_every_
     site_page.set_viewport_size({"width": 320, "height": 800})
     site_page.goto(SITE + reverse("wagtailadmin_home"))
     problems += [f"320px: {word} is split" for word in site_page.evaluate(BROKEN_WORDS)]
+    problems += [
+        f"320px: a row is {extra:.0f}px taller than its link"
+        for extra in site_page.evaluate(ROW_PADDING)
+        if extra > 2  # the line between rows
+    ]
 
     assert not problems, "\n".join(problems)
 
