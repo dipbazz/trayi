@@ -10,6 +10,26 @@ under a new version number.
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-11-29
+
+### Upgrade notes
+
+- Going back to the version before, once an appeal has been saved without a target, takes one more
+  command, or that appeal's pages and every page with its card stop working. After checking out the
+  previous tag and building it, and before `up -d`, run
+  `sudo docker compose exec web python manage.py migrate campaigns 0018`: empty targets become 0, and
+  nothing else changes. Between that and `up -d`, an appeal can't be saved without a target
+  ([#305](https://github.com/dipbazz/trayi/issues/305)).
+
+### Fixed
+
+- An appeal no longer needs a target. Leave **Target amount** empty (or enter 0) for one that's always
+  open, such as running costs, and it shows "Rs 3,000 raised" with no progress bar, or nothing until
+  something is raised, instead of "Rs 3,000 raised of Rs 0". Each language's copy of an appeal has its
+  own target, so change it on each. The dashboard's Fundraising overview adds these appeals up in a
+  sentence of their own. In the API, `target_amount` and `progress_percent` are null for an appeal
+  without a target ([#305](https://github.com/dipbazz/trayi/issues/305)).
+
 ## [0.6.2] - 2026-11-29
 
 ### Added
@@ -623,7 +643,8 @@ The first tracked release. It collects everything built before versioning starte
 - Every CI action is pinned to a commit, and Dependabot proposes updates
   ([#69](https://github.com/dipbazz/Charity-wagtail-CMS/pull/69)).
 
-[Unreleased]: https://github.com/dipbazz/trayi/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/dipbazz/trayi/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/dipbazz/trayi/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/dipbazz/trayi/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/dipbazz/trayi/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/dipbazz/trayi/compare/v0.5.0...v0.6.0
