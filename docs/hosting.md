@@ -252,7 +252,8 @@ from GitHub with a backup and an approval each time.
    `sudo docker compose logs --tail 100 web`, then open the pages the change touched.
 4. **If something's wrong**, check out the previous tag and run step 2's commands again. Nothing
    is kept from the last build, so it takes the full build time, while the version you're
-   leaving stays up. If a migration changed data, restore the backup (below).
+   leaving stays up. If the version's upgrade notes say how to go back, follow them too. If a
+   migration changed data, restore the backup (below).
 
 A changed file in `deploy/aws/systemd/` must be copied to `/etc/systemd/system/` again, followed
 by `sudo systemctl daemon-reload`. A changed `Caddyfile` takes effect only after

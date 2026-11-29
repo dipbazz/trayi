@@ -62,14 +62,34 @@ class TestFundraisingProgress:
             ("10000", "2500", 25),
             ("10000", "0", 0),
             ("10000", "15000", 100),
-            ("0", "500", 0),
+            ("0", "500", None),
+            (None, "500", None),
             ("3000", "1000", 33),
         ],
     )
     def test_progress_percent(self, target, raised, expected):
-        campaign = CampaignPage(target_amount=Decimal(target), amount_raised=Decimal(raised))
+        campaign = CampaignPage(
+            target_amount=target and Decimal(target), amount_raised=Decimal(raised)
+        )
 
         assert campaign.progress_percent == expected
+
+    @pytest.mark.parametrize(
+        ("target", "expected"),
+        [
+            (Decimal("1"), True),
+            (Decimal("0.50"), True),
+            (Decimal("0.49"), False),
+            (Decimal("0"), False),
+            (None, False),
+        ],
+    )
+    def test_empty_and_what_shows_as_0_mean_no_target(self, target, expected):
+        assert CampaignPage(target_amount=target).has_target is expected
+
+    @pytest.mark.parametrize(("raised", "expected"), [("0.50", True), ("0.49", False)])
+    def test_what_shows_as_0_is_nothing_raised(self, raised, expected):
+        assert CampaignPage(amount_raised=Decimal(raised)).has_raised is expected
 
     def test_campaign_without_end_date_is_active(self):
         assert CampaignPage(start_date=TODAY, end_date=None).is_active
@@ -212,6 +232,93 @@ class TestCampaignPage:
         assert campaign.donation_amounts.get().impact == "A hygiene kit for a family"
 
 
+def text_of(response):
+    return BeautifulSoup(response.content, "html.parser").get_text(" ", strip=True)
+
+
+class TestAnAppealWithoutATarget:
+    """It shows what's been raised, with no "of Rs …" and no bar, and nothing at all while that's
+    nothing (#305)."""
+
+    @pytest.fixture(params=[None, Decimal("0")], ids=["empty", "0 from before"])
+    def without_target(self, request, campaign_index):
+        """Makes an appeal without a target. Saving makes a 0 empty, so one is put straight into
+        the database, as a row from before can hold it."""
+
+        def make(raised, **kwargs):
+            campaign = CampaignPageFactory(
+                parent=campaign_index,
+                title="Everyday care",
+                target_amount=None,
+                amount_raised=Decimal(raised),
+                **kwargs,
+            )
+            CampaignPage.objects.filter(pk=campaign.pk).update(target_amount=request.param)
+            campaign.refresh_from_db()
+            return campaign
+
+        return make
+
+    def places(self, client, campaign):
+        """Where its progress shows: its page, its card on the appeals page, the card's preview."""
+        return [
+            client.get(campaign.url),
+            client.get(campaign.get_parent().url),
+            campaign.make_preview_request(preview_mode="card"),
+        ]
+
+    def test_shows_what_has_been_raised_with_no_bar(self, client, without_target):
+        for response in self.places(client, without_target("3000")):
+            page = BeautifulSoup(response.content, "html.parser")
+            [line] = page.select(".campaign-progress")
+            assert line.get_text(strip=True) == "Rs 3,000 raised"
+            assert page.find(role="progressbar") is None
+
+    @pytest.mark.parametrize("raised", ["0", "0.49"])
+    def test_shows_nothing_while_nothing_is_raised(self, client, without_target, raised):
+        for response in self.places(client, without_target(raised)):
+            page = BeautifulSoup(response.content, "html.parser")
+            assert page.select(".campaign-progress, .progress") == []
+            assert "raised" not in text_of(response)
+
+    @pytest.mark.parametrize(("raised", "shown"), [("3000", True), ("0", False)])
+    def test_the_same_once_it_has_closed(self, client, without_target, raised, shown):
+        campaign = without_target(raised)
+        CampaignPage.objects.filter(pk=campaign.pk).update(
+            end_date=TODAY - datetime.timedelta(days=1)
+        )
+        campaign.refresh_from_db()
+
+        page, card, preview = (text_of(place) for place in self.places(client, campaign))
+
+        assert "This appeal closed on" in page
+        assert "This appeal has closed." in card
+        assert "This appeal has closed." in preview
+        for text in (page, card, preview):
+            assert ("Rs 3,000 raised" in text) is shown
+            assert ("raised" in text) is shown
+
+    def test_the_draft_preview_of_a_removed_target(self, campaign_index):
+        campaign = CampaignPageFactory(parent=campaign_index, amount_raised=Decimal("3000"))
+        campaign.target_amount = None
+        campaign.save_revision()
+
+        draft = campaign.get_latest_revision_as_object()
+
+        for mode in ("", "card"):
+            assert "Rs 3,000 raised" in text_of(draft.make_preview_request(preview_mode=mode))
+
+    def test_a_target_put_back_shows_the_bar_again(self, client, without_target):
+        campaign = without_target("3000")
+        campaign.target_amount = Decimal("6000")
+        campaign.save_revision().publish()
+
+        for response in self.places(client, campaign):
+            page = BeautifulSoup(response.content, "html.parser")
+            assert "Rs 3,000 raised of Rs 6,000" in text_of(response)
+            assert page.find(role="progressbar")["aria-valuenow"] == "50"
+
+
 def admin_input(response, name):
     return BeautifulSoup(response.content, "html.parser").find("input", attrs={"name": name})
 
@@ -267,6 +374,43 @@ class TestAmountsInTheAdmin:
         draft = CampaignPage.objects.get(slug="flood-appeal").get_latest_revision_as_object()
         assert (draft.target_amount, draft.amount_raised) == (Decimal("100000.50"), 25000)
         assert draft.donation_amounts.get().amount == 2500
+
+    @pytest.mark.parametrize("target", ["", "0", "0.00", "0.49"])
+    def test_an_appeal_without_a_target(self, client, editor, campaign_index, target):
+        """Left empty, or typed as 0 or what shows as 0, it's saved as empty (#305)."""
+        campaign = CampaignPageFactory(parent=campaign_index)
+        client.force_login(editor)
+        data = nested_form_data(
+            {
+                "title": campaign.title,
+                "slug": campaign.slug,
+                "summary": campaign.summary,
+                "body": streamfield([]),
+                "target_amount": target,
+                "amount_raised": "3,000",
+                "start_date": TODAY.isoformat(),
+                "donation_amounts": inline_formset([]),
+            }
+        )
+
+        response = client.post(reverse("wagtailadmin_pages:edit", args=[campaign.pk]), data)
+
+        assert response.status_code == 302
+        draft = CampaignPage.objects.get(pk=campaign.pk).get_latest_revision_as_object()
+        assert (draft.target_amount, draft.amount_raised) == (None, 3000)
+
+    def test_says_what_an_empty_target_does(self, client, editor, campaign_index):
+        campaign = CampaignPageFactory(parent=campaign_index)
+        client.force_login(editor)
+
+        response = client.get(reverse("wagtailadmin_pages:edit", args=[campaign.pk]))
+
+        text = BeautifulSoup(response.content, "html.parser").get_text(" ", strip=True)
+        assert (
+            "Leave empty (or enter 0) for an appeal without a target, such as one that's always "
+            "open. It then shows the amount raised, with no progress bar."
+        ) in text
+        assert "Shown on the appeal. With no target, it's shown once it's above 0." in text
 
     @pytest.mark.parametrize("target", ["fifty thousand", "-1"])
     def test_still_refuses_what_isnt_an_amount(self, client, editor, campaign_index, target):
