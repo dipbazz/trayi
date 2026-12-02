@@ -56,7 +56,7 @@ Why the differences:
 
 Beyond Wagtail's own admin, the team gets:
 
-- **Payments to confirm** first on the dashboard, for moderators
+- **Payments to confirm** first on the dashboard, for moderators, on a site that takes QR payments
   ([Appeals and giving](appeals-and-giving.md#paying-a-pledge));
 - a **fundraising panel** on the dashboard ([Appeals and giving](appeals-and-giving.md#appeals));
 - **Pledges** in the menu ([Appeals and giving](appeals-and-giving.md#pledges-in-the-admin));
