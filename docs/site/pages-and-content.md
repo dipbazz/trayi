@@ -251,6 +251,10 @@ and declares what the base can't: its own field model (a `ParentalKey` with
 - "How we use your details" links to the privacy notice just before the Send button.
 - Only the page's data fields (`get_data_fields()`) are saved, emailed and exported, so a field
   that only helps fill in another, like the phone's country, never reaches a submission.
+- A **Number** question is a text box with the number keypad (`DecimalNumberField`), never
+  `<input type="number">`, which a scroll over it changes, so a visitor could send a number they
+  never typed. It accepts "1,000" too, and refuses what isn't a number, including a comma or space
+  that doesn't group digits: "2,5" is refused, not read as 25 (#311).
 
 ### The Contact page
 

@@ -37,7 +37,8 @@ Fundraising (target, amount raised, start and end dates, suggested amounts), Pro
 Settings. An end date before the start date can't be saved. Previews show the page and the
 listing card. Every amount in the admin (target, amount raised, a suggested amount, a pledge's
 amount) is a text box with a number keypad that accepts "1,00,000" as well as "100000", not a
-number input, which a scroll over it would change (#97; `core/number_fields.py`).
+number input, which a scroll over it would change (#97; `core/number_fields.py`). A comma or space
+that doesn't group digits, as in "2,5", is refused rather than read as 25.
 
 ### Progress and targets
 
