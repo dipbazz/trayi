@@ -26,6 +26,7 @@ from core.copy_id import CopyIdField
 from core.honeypot import HoneypotFormMixin
 from core.languages import main_language
 from core.models import SiteSettings
+from core.number_fields import DecimalNumberField
 from core.phone import PhoneWithCountryMixin, default_phone_country, normalise_phone
 from core.publishing import FormPageForm, PublishGuardMixin
 from core.textarea import TextareaField
@@ -44,7 +45,11 @@ COPY_ID = "copy-id"
 
 
 class CopyIdFormBuilder(FormBuilder):
-    """The editor's questions, with this copy's one-time ID (COPY_ID)."""
+    """The editor's questions, with this copy's one-time ID (COPY_ID). A Number question is a
+    text box with the number keypad, not a number input, which scrolling over changes (#311)."""
+
+    def create_number_field(self, field, options):
+        return DecimalNumberField(**options)
 
     @property
     def formfields(self):

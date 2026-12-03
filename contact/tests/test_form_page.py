@@ -322,6 +322,48 @@ class TestOnlyTheDataFieldsAreKept:
         assert "Your name: Sam" in body
 
 
+def add_hours_question(page):
+    """A "Number" question, "Hours a week", on the page, published."""
+    page.form_fields.model.objects.create(
+        page=page, sort_order=10, label="Hours a week", field_type="number", required=False
+    )
+    page.save_revision().publish()
+
+
+class TestANumberQuestion:
+    """A number input changes its value when the pointer scrolls over it, so a visitor could
+    send an answer they never typed (#311): a Number question is a text box with the number
+    keypad, as on Donate (#89) and in the admin (#97)."""
+
+    @pytest.mark.parametrize("form", ["volunteer_form", "contact_page"])
+    def test_is_a_text_box_with_the_number_keypad(self, client, request, form):
+        page = request.getfixturevalue(form)
+        add_hours_question(page)
+
+        html = client.get(page.url).content.decode()
+
+        box = BeautifulSoup(html, "html.parser").find("input", attrs={"name": "hours_a_week"})
+        assert box["type"] == "text"
+        assert box["inputmode"] == "decimal"
+
+    def test_keeps_a_number_written_with_separators(self, client, volunteer_form):
+        add_hours_question(volunteer_form)
+
+        client.post(volunteer_form.url, {**VALID_DATA, "hours_a_week": "1,000"})
+
+        form_data = FormSubmission.objects.get(page=volunteer_form).form_data
+        assert form_data["hours_a_week"] == "1000"
+
+    def test_refuses_what_isnt_a_number(self, client, volunteer_form):
+        add_hours_question(volunteer_form)
+
+        response = client.post(volunteer_form.url, {**VALID_DATA, "hours_a_week": "a few"})
+
+        assert response.status_code == 422
+        assert "Enter a number." in response.content.decode()
+        assert not FormSubmission.objects.exists()
+
+
 class TestACopyIsSavedOnce:
     """Each copy of a form page's form carries a one-time ID (#326): the same copy sent again,
     by a second tap with JavaScript off, a resend or a retried request, saves and emails
