@@ -22,7 +22,7 @@ class TestWholeNumberField:
     def test_takes_a_number_written_the_way_the_site_shows_it(self, typed, number):
         assert WholeNumberField().clean(typed) == number
 
-    @pytest.mark.parametrize("typed", ["abc", "25.50", "1,00,000.5"])
+    @pytest.mark.parametrize("typed", ["abc", "25.50", "1,00,000.5", "2,5", "1 2", "1,0000"])
     def test_refuses_what_isnt_a_whole_number(self, typed):
         with pytest.raises(forms.ValidationError):
             WholeNumberField().clean(typed)
@@ -36,6 +36,8 @@ class TestDecimalNumberField:
             ("1,00,000", Decimal("100000")),
             ("1,00,000.50", Decimal("100000.50")),
             ("4 000.25", Decimal("4000.25")),
+            ("1,000.50", Decimal("1000.50")),
+            ("1,00,00,000", Decimal("10000000")),
         ],
     )
     def test_takes_a_number_written_the_way_the_site_shows_it(self, typed, number):
@@ -43,6 +45,14 @@ class TestDecimalNumberField:
 
     @pytest.mark.parametrize("typed", ["abc", "1.234"])
     def test_refuses_what_isnt_an_amount(self, typed):
+        with pytest.raises(forms.ValidationError):
+            DecimalNumberField(max_digits=12, decimal_places=2).clean(typed)
+
+    @pytest.mark.parametrize(
+        "typed", ["2,5", "1 2", "1,2,3", "12,34.5", "1,0000", "1,000 000", "1,000.5,0"]
+    )
+    def test_refuses_a_comma_or_space_that_doesnt_group_digits(self, typed):
+        """Else "2,5", a decimal comma, was taken as 25 (#397's code review)."""
         with pytest.raises(forms.ValidationError):
             DecimalNumberField(max_digits=12, decimal_places=2).clean(typed)
 

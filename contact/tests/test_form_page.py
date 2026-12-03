@@ -354,10 +354,11 @@ class TestANumberQuestion:
         form_data = FormSubmission.objects.get(page=volunteer_form).form_data
         assert form_data["hours_a_week"] == "1000"
 
-    def test_refuses_what_isnt_a_number(self, client, volunteer_form):
+    @pytest.mark.parametrize("typed", ["a few", "2,5"])
+    def test_refuses_what_isnt_a_number(self, client, volunteer_form, typed):
         add_hours_question(volunteer_form)
 
-        response = client.post(volunteer_form.url, {**VALID_DATA, "hours_a_week": "a few"})
+        response = client.post(volunteer_form.url, {**VALID_DATA, "hours_a_week": typed})
 
         assert response.status_code == 422
         assert "Enter a number." in response.content.decode()
