@@ -12,6 +12,7 @@ from wagtail.contrib.forms.models import FormSubmission
 
 from conftest import SITE
 from contact.models import FormField
+from contact.tests.test_form_page import add_hours_question
 
 pytestmark = [pytest.mark.browser, pytest.mark.django_db]
 
@@ -108,6 +109,20 @@ def test_going_back_to_an_earlier_copy_keeps_its_own_id(site_page, volunteer_for
     expect(site_page).to_have_url(re.compile(r"\?sent$"))
 
     assert FormSubmission.objects.filter(page=volunteer_form).count() == 2
+
+
+def test_scrolling_over_a_number_question_does_not_change_it(site_page, volunteer_form):
+    """A number input took the scroll as a step up or down (#311)."""
+    add_hours_question(volunteer_form)
+    site_page.goto(SITE + volunteer_form.url)
+    hours = site_page.get_by_label("Hours a week")
+    hours.fill("5")
+
+    hours.hover()
+    for _ in range(3):
+        site_page.mouse.wheel(0, 120)
+
+    expect(hours).to_have_value("5")
 
 
 def test_opening_a_form_page_again_starts_a_new_copy(site_page, volunteer_form):

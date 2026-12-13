@@ -81,7 +81,8 @@ with a number keypad in every admin form built from panels, never `<input type="
 scroll over it changes; it accepts "1,00,000" too (`core/number_fields.py`, #97). A
 `ModelViewSet` with `form_fields` instead of panels gets it by returning `number_formfield()` from
 its `formfield_for_dbfield`, as `PledgeViewSet` does; a form written by hand uses
-`WholeNumberField` or `DecimalNumberField`. A panel's own widget still wins, as the logo size
+`WholeNumberField` or `DecimalNumberField`, and a form page's Number question is a
+`DecimalNumberField` (`CopyIdFormBuilder`, #311). A panel's own widget still wins, as the logo size
 slider's does.
 
 ## Add a content block

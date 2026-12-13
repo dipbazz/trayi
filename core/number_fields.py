@@ -6,15 +6,27 @@ still brings up the number keypad on a phone. The fields also take a number writ
 site shows amounts: "1,00,000" or "4 000".
 """
 
+import re
+
 from django import forms
 from django.db import models
 from wagtail.admin.forms.models import register_form_field_override
 
+# Digits grouped in groups of three ("100,000") or the Indian way ("1,00,000"), with one kind of
+# separator throughout, then any part after the point.
+GROUPED_NUMBER = re.compile(
+    r"[+-]?(?:\d{1,3}(?P<sep>[, ])\d{3}(?:(?P=sep)\d{3})*"
+    r"|\d{1,2}(?P<isep>[, ])(?:\d{2}(?P=isep))*\d{3})(?:\.\d*)?"
+)
+
 
 def without_separators(value):
-    """A typed number without the commas and spaces that group its digits."""
+    """A typed number without the commas and spaces that group its digits. Any other comma or
+    space stays, so the number is refused rather than read as another: "2,5" isn't 25."""
     if isinstance(value, str):
-        return value.replace(",", "").replace(" ", "")
+        value = value.strip()
+        if GROUPED_NUMBER.fullmatch(value):
+            return value.replace(",", "").replace(" ", "")
     return value
 
 
